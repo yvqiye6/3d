@@ -159,4 +159,149 @@ class GameView(ctx: Context) : View(ctx) {
 
     private fun drawObstacles(canvas: Canvas) {
         paint.strokeWidth = 3f
+        for (o in obstacles) {
+            val z = o.z
+            if (z < 3.2f) continue
+            val s = OBST_HALF
+            val zn = z - s
+            val zf = z + s
+            if (zn < 0.6f) continue
+
+            tmpX[0] = sx(o.x - s, zn); tmpY[0] = sy(o.y - s, zn)
+            tmpX[1] = sx(o.x + s, zn); tmpY[1] = sy(o.y - s, zn)
+            tmpX[2] = sx(o.x + s, zn); tmpY[2] = sy(o.y + s, zn)
+            tmpX[3] = sx(o.x - s, zn); tmpY[3] = sy(o.y + s, zn)
+            tmpX[4] = sx(o.x - s, zf); tmpY[4] = sy(o.y - s, zf)
+            tmpX[5] = sx(o.x + s, zf); tmpY[5] = sy(o.y - s, zf)
+            tmpX[6] = sx(o.x + s, zf); tmpY[6] = sy(o.y + s, zf)
+            tmpX[7] = sx(o.x - s, zf); tmpY[7] = sy(o.y + s, zf)
+
+            val t = ((z - PLAYER_Z) / 125f).coerceIn(0f, 1f)
+            paint.color = Color.rgb(
+                (255 * (1f - t) + 70 * t).toInt(),
+                (95 * (1f - t) + 20 * t).toInt(),
+                (65 * (1f - t) + 20 * t).toInt()
+            )
+            canvas.drawLine(tmpX[0], tmpY[0], tmpX[1], tmpY[1], paint)
+            canvas.drawLine(tmpX[1], tmpY[1], tmpX[2], tmpY[2], paint)
+            canvas.drawLine(tmpX[2], tmpY[2], tmpX[3], tmpY[3], paint)
+            canvas.drawLine(tmpX[3], tmpY[3], tmpX[0], tmpY[0], paint)
+            canvas.drawLine(tmpX[4], tmpY[4], tmpX[5], tmpY[5], paint)
+            canvas.drawLine(tmpX[5], tmpY[5], tmpX[6], tmpY[6], paint)
+            canvas.drawLine(tmpX[6], tmpY[6], tmpX[7], tmpY[7], paint)
+            canvas.drawLine(tmpX[7], tmpY[7], tmpX[4], tmpY[4], paint)
+            canvas.drawLine(tmpX[0], tmpY[0], tmpX[4], tmpY[4], paint)
+            canvas.drawLine(tmpX[1], tmpY[1], tmpX[5], tmpY[5], paint)
+            canvas.drawLine(tmpX[2], tmpY[2], tmpX[6], tmpY[6], paint)
+            canvas.drawLine(tmpX[3], tmpY[3], tmpX[7], tmpY[7], paint)
+        }
+    }    
        
+    private fun drawPlayer(canvas: Canvas) {
+        val s = PLAYER_SZ
+        val px = playerX
+        val py = playerY
+        val pz = PLAYER_Z
+        val vx = floatArrayOf(px + s, px - s, px, px, px, px)
+        val vy = floatArrayOf(py, py, py + s, py - s, py, py)
+        val vz = floatArrayOf(pz, pz, pz, pz, pz + s, pz - s)
+        val sxArr = FloatArray(6)
+        val syArr = FloatArray(6)
+        for (i in 0..5) {
+            if (vz[i] < 0.6f) return
+            sxArr[i] = sx(vx[i], vz[i])
+            syArr[i] = sy(vy[i], vz[i])
+        }
+        val edges = intArrayOf(
+            0, 2, 0, 3, 0, 4, 0, 5,
+            1, 2, 1, 3, 1, 4, 1, 5,
+            2, 4, 2, 5, 3, 4, 3, 5
+        )
+        paint.strokeWidth = 3.5f
+        paint.color = Color.rgb(120, 255, 255)
+        var k = 0
+        while (k < edges.size) {
+            val a = edges[k]; val b = edges[k + 1]
+            canvas.drawLine(sxArr[a], syArr[a], sxArr[b], syArr[b], paint)
+            k += 2
+        }
+        paint.strokeWidth = 8f
+        paint.color = Color.argb(60, 120, 255, 255)
+        k = 0
+        while (k < edges.size) {
+            val a = edges[k]; val b = edges[k + 1]
+            canvas.drawLine(sxArr[a], syArr[a], sxArr[b], syArr[b], paint)
+            k += 2
+        }
+    }
+    private fun drawHUD(canvas: Canvas) {
+        textPaint.color = Color.argb(220, 120, 220, 255)
+        textPaint.textSize = w * 0.05f
+        canvas.drawText("SCORE $score", w / 2f, h * 0.09f, textPaint)
+
+        textPaint.color = Color.argb(160, 255, 255, 255)
+        textPaint.textSize = w * 0.035f
+        canvas.drawText("BEST $best", w / 2f, h * 0.15f, textPaint)
+
+        if (!started) {
+            textPaint.color = Color.argb(230, 160, 255, 255)
+            textPaint.textSize = w * 0.07f
+            canvas.drawText("TOUCH TO START", w / 2f, h * 0.5f, textPaint)
+            textPaint.textSize = w * 0.04f
+            textPaint.color = Color.argb(160, 255, 255, 255)
+            canvas.drawText("Drag to dodge the blocks", w / 2f, h * 0.58f, textPaint)
+        }
+
+        if (gameOver) {
+            textPaint.color = Color.argb(235, 255, 90, 90)
+            textPaint.textSize = w * 0.1f
+            canvas.drawText("GAME OVER", w / 2f, h * 0.45f, textPaint)
+            textPaint.color = Color.WHITE
+            textPaint.textSize = w * 0.06f
+            canvas.drawText("Score $score", w / 2f, h * 0.53f, textPaint)
+            textPaint.color = Color.argb(200, 160, 255, 255)
+            textPaint.textSize = w * 0.045f
+            canvas.drawText("TAP TO RESTART", w / 2f, h * 0.62f, textPaint)
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                if (!started) {
+                    started = true
+                    reset()
+                } else if (gameOver) {
+                    reset()
+                    gameOver = false
+                }
+                lastTX = event.x
+                lastTY = event.y
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - lastTX
+                val dy = event.y - lastTY
+                lastTX = event.x
+                lastTY = event.y
+                if (started && !gameOver) {
+                    val k = PLAYER_Z / F * 2.0f
+                    playerX = (playerX + dx * k).coerceIn(-PLAYER_RCH, PLAYER_RCH)
+                    playerY = (playerY + dy * k).coerceIn(-PLAYER_RCH, PLAYER_RCH)
+                }
+            }
+        }
+        return true
+    }
+
+    private fun reset() {
+        for (i in rings.indices) rings[i] = 6f + i * RING_GAP
+        obstacles.clear()
+        playerX = 0f
+        playerY = 0f
+        speed = START_SPD
+        score = 0
+        spawnTimer = 0.8f
+        gameOver = false
+    }
+}
+   
